@@ -1,0 +1,85 @@
+# Se instala en .github/workflows/ de tu repositorio (lo hace el .bat).
+name: Build Blackbody (Windows)
+
+on:
+  workflow_dispatch:   # solo ejecucion manual
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar MSYS2 (UCRT64) y dependencias
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-gettext-runtime
+            mingw-w64-ucrt-x86_64-gettext-tools
+
+      - name: Cache de cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Generar config.rs (lo hace meson en Linux)
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cat > src/config.rs <<CFG
+          pub static PKGDATADIR: &str = "share/blackbody";
+          pub static VERSION: &str = "$VERSION";
+          pub static LOCALEDIR: &str = "share/locale";
+          CFG
+
+      - name: Compilar
+        run: |
+          export GETTEXT_DIR=/ucrt64 GETTEXT_SYSTEM=1
+          cargo build --release --locked
+
+      - name: Empaquetar
+        run: |
+          DIST="$PWD/dist/blackbody-$VERSION-windows"
+          mkdir -p "$DIST/lib" "$DIST/share/glib-2.0/schemas" "$DIST/share/icons"
+          cp target/release/blackbody.exe "$DIST/"
+          glib-compile-resources --sourcedir=src --target="$DIST/blackbody.gresource" src/blackbody.gresource.xml
+          for l in $(cat po/LINGUAS); do
+            mkdir -p "$DIST/share/locale/$l/LC_MESSAGES"
+            msgfmt "po/$l.po" -o "$DIST/share/locale/$l/LC_MESSAGES/blackbody.mo"
+          done
+          cp -r /ucrt64/lib/gdk-pixbuf-2.0 "$DIST/lib/"
+          cp /ucrt64/bin/gdbus.exe /ucrt64/bin/gspawn-win64-helper*.exe "$DIST/"
+          for f in "$DIST"/*.exe $(find "$DIST/lib" -name '*.dll'); do
+            ldd "$f" | awk '$3 ~ /^\/ucrt64\// {print $3}'
+          done | sort -u | xargs -I{} cp {} "$DIST/"
+          TMP=$(mktemp -d)
+          cp /ucrt64/share/glib-2.0/schemas/*.xml data/eu.nimmerfort.blackbody.gschema.xml "$TMP/"
+          glib-compile-schemas --targetdir="$DIST/share/glib-2.0/schemas" "$TMP"
+          cp -r /ucrt64/share/icons/Adwaita /ucrt64/share/icons/hicolor "$DIST/share/icons/"
+          mkdir -p "$DIST/share/icons/hicolor/scalable/apps"
+          cp data/eu.nimmerfort.blackbody*.svg "$DIST/share/icons/hicolor/scalable/apps/"
+          cd dist && zip -qr "blackbody-$VERSION-windows.zip" "blackbody-$VERSION-windows"
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackbody-${{ env.VERSION }}-windows
+          path: dist/*.zip
