@@ -12,7 +12,7 @@ jobs:
         shell: msys2 {0}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Instalar MSYS2 (UCRT64) y dependencias
         uses: msys2/setup-msys2@v2
@@ -33,7 +33,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gettext-tools
 
       - name: Cache de cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -50,6 +50,11 @@ jobs:
           pub static LOCALEDIR: &str = "share/locale";
           CFG
 
+      - name: Parche - forzar UTF-8 en gettext (evita crash en Windows)
+        run: |
+          sed -i 's|bindtextdomain("blackbody", config::LOCALEDIR).ok();|&\n    bind_textdomain_codeset("blackbody", "UTF-8").ok();|' src/main.rs
+          grep -n "bind_textdomain_codeset" src/main.rs
+
       - name: Compilar
         run: |
           export GETTEXT_DIR=/ucrt64 GETTEXT_SYSTEM=1
@@ -61,7 +66,7 @@ jobs:
           mkdir -p "$DIST/lib" "$DIST/share/glib-2.0/schemas" "$DIST/share/icons"
           cp target/release/blackbody.exe "$DIST/"
           glib-compile-resources --sourcedir=src --target="$DIST/blackbody.gresource" src/blackbody.gresource.xml
-          for l in $(tr -d '\r' < po/LINGUAS); do 
+          for l in $(tr -d '\r' < po/LINGUAS); do
             mkdir -p "$DIST/share/locale/$l/LC_MESSAGES"
             msgfmt "po/$l.po" -o "$DIST/share/locale/$l/LC_MESSAGES/blackbody.mo"
           done
@@ -79,7 +84,7 @@ jobs:
           cd dist && zip -qr "blackbody-$VERSION-windows.zip" "blackbody-$VERSION-windows"
 
       - name: Subir artefacto
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blackbody-${{ env.VERSION }}-windows
           path: dist/*.zip
