@@ -61,7 +61,7 @@ jobs:
           mkdir -p "$DIST/lib" "$DIST/share/glib-2.0/schemas" "$DIST/share/icons"
           cp target/release/blackbody.exe "$DIST/"
           glib-compile-resources --sourcedir=src --target="$DIST/blackbody.gresource" src/blackbody.gresource.xml
-          for l in $(cat po/LINGUAS); do
+          for l in $(tr -d '\r' < po/LINGUAS); do 
             mkdir -p "$DIST/share/locale/$l/LC_MESSAGES"
             msgfmt "po/$l.po" -o "$DIST/share/locale/$l/LC_MESSAGES/blackbody.mo"
           done
