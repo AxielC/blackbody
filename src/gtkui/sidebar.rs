@@ -182,6 +182,7 @@ fn image_group(thermogram: &Thermogram) -> PreferencesGroup {
         Thermogram::Fluke(_) => "Fluke is2",
         Thermogram::Hti(_) => "HTI JPEG",
         Thermogram::Irg(_) => "IRG",
+        Thermogram::Uti(_) => "UNI-T JPEG",
     };
     add_row(&group, &gettext("Format"), format_str);
     if let Some(path) = thermogram.path()

@@ -16,7 +16,7 @@ use crate::pip::{self, PipGeometry};
 use crate::thermal::ThermVec;
 use crate::{
     Error, FlirThermogram, FlukeThermogram, HtiThermogram, IrgThermogram, Measurement,
-    PngThermogram, Thermogram, TiffThermogram,
+    PngThermogram, Thermogram, TiffThermogram, UtiThermogram,
 };
 
 /// All supported thermogram formats implement this trait.

@@ -73,6 +73,7 @@ pub use crate::codecs::hti::decode::HtiThermogram;
 pub use crate::codecs::irg::format::IrgThermogram;
 pub use crate::codecs::png::PngThermogram;
 pub use crate::codecs::tiff::TiffThermogram;
+pub use crate::codecs::uti::UtiThermogram;
 pub use crate::error::Error;
 pub use crate::measurements::Measurement;
 #[cfg(feature = "ndarray")]

@@ -154,7 +154,7 @@ dependencies = [
  "image",
  "imgref",
  "libadwaita",
- "libblackbody 0.7.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "libblackbody",
  "log",
  "rgb",
  "uom",
@@ -1139,24 +1139,6 @@ dependencies = [
  "ndarray",
  "rgb",
  "rstest",
- "serendip",
- "tiff",
- "uom",
-]
-
-[[package]]
-name = "libblackbody"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c104dad6586f6d303d01eaab781b063f17cd0b68038034717234a37509ee227b"
-dependencies = [
- "binrw",
- "enum_dispatch",
- "flyr",
- "image",
- "imgref",
- "log",
- "rgb",
  "serendip",
  "tiff",
  "uom",

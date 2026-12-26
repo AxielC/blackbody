@@ -6,3 +6,4 @@ pub mod hti;
 pub mod irg;
 pub mod png;
 pub mod tiff;
+pub mod uti;

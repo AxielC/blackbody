@@ -23,6 +23,7 @@ pub enum Thermogram {
     Irg(pub IrgThermogram),
     Png(pub PngThermogram),
     Tiff(pub TiffThermogram),
+    Uti(pub UtiThermogram),
 }
 
 impl Thermogram {
@@ -86,6 +87,13 @@ impl Thermogram {
                 .ok_or_else(|| Error::Decode("corrupt or unsupported Fluke IS2 file".into()));
         }
 
+        // UNI-T UTi JPEGs are recognised by their footer, so check them before the generic JPEG variants
+        if UtiThermogram::matches_magic(bytes) {
+            return UtiThermogram::from_bytes(bytes)
+                .map(Thermogram::Uti)
+                .ok_or_else(|| Error::Decode("corrupt or unsupported UNI-T UTi file".into()));
+        }
+
         // HTI can only be detected by decoding it as it has no magic bytes of its own
         if FlirThermogram::matches_magic(bytes) && is_hti_jpeg(bytes) {
             return HtiThermogram::from_bytes(bytes)
@@ -121,6 +129,7 @@ impl Thermogram {
             Thermogram::Irg(t) => t.file_path = path,
             Thermogram::Png(t) => t.file_path = path,
             Thermogram::Tiff(t) => t.file_path = path,
+            Thermogram::Uti(t) => t.file_path = path,
         }
     }
 
